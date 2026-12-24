@@ -1852,6 +1852,137 @@ RESET datafusion.sql_parser.dialect;
 statement ok
 drop table t_agg_window;
 
+statement ok
+create table subscript_dot as select * from (values
+  (1, [{'a': 1, 'child': {'c': 'x'}, 'items': [10, 20]}, {'a': 2, 'child': {'c': 'y'}, 'items': [30, 40]}]),
+  (2, [{'a': 3, 'child': {'c': 'z'}, 'items': [50, 60]}, NULL]),
+  (3, NULL)
+) as v(id, payload);
+
+query III
+select id, payload[1].a as dot, payload[1]['a'] as bracket from subscript_dot order by id;
+----
+1 1 1
+2 3 3
+3 NULL NULL
+
+query II
+select id, subscript_dot.payload[2].a from subscript_dot order by id;
+----
+1 2
+2 NULL
+3 NULL
+
+query ITII
+select id, payload[1].child.c, payload[1].items[2], (payload[1]).a from subscript_dot order by id;
+----
+1 x 20 1
+2 z 60 3
+3 NULL NULL NULL
+
+query I
+select array_agg(payload[1] order by id)[1].a from subscript_dot;
+----
+1
+
+query error
+select payload[1].missing from subscript_dot;
+----
+DataFusion error: Error during planning: Field missing not found in struct
+
+
+statement ok
+drop table subscript_dot;
+
+statement ok
+create table subscript_dot_map as select * from (values
+  (1, map(['k'], [{'a': 5}]), map([10], [{'a': 6}])),
+  (2, map(['other'], [{'a': 8}]), map([20], [{'a': 9}])),
+  (3, NULL, NULL)
+) as v(id, string_keys, int_keys);
+
+query III
+select id, string_keys['k'].a, int_keys[10].a from subscript_dot_map order by id;
+----
+1 5 6
+2 NULL NULL
+3 NULL NULL
+
+statement ok
+drop table subscript_dot_map;
+
+statement ok
+create table subscript_dot_struct as select * from (values (1, {'child': {'a': 7}}), (2, NULL)) as v(id, parent);
+
+query II
+select id, parent['child'].a from subscript_dot_struct order by id;
+----
+1 7
+2 NULL
+
+statement ok
+drop table subscript_dot_struct;
+
+statement ok
+create table subscript_dot_nested as select * from (values
+  (1, [[{'a': 1, 'items': [{'c': 'x'}]}], [{'a': 2, 'items': [{'c': 'y'}]}, {'a': 3, 'items': [{'c': 'z'}]}]]),
+  (2, NULL)
+) as v(id, nested);
+
+query IIITI
+select
+  id,
+  nested[2][1].a as first,
+  nested[2][2].a as second,
+  nested[2][2].items[1].c as deep,
+  nested[2][3].a as out_of_range
+from subscript_dot_nested
+order by id;
+----
+1 2 3 z NULL
+2 NULL NULL NULL NULL
+
+statement ok
+drop table subscript_dot_nested;
+
+statement ok
+create table subscript_dot_case as select [{'A': 'upper', 'a': 'lower'}] as s;
+
+query TTT
+select s[1].A as unquoted, s[1]."A" as double_quoted, s[1].'A' as single_quoted from subscript_dot_case;
+----
+lower upper upper
+
+statement ok
+set datafusion.sql_parser.enable_ident_normalization = false;
+
+query T
+select s[1].A from subscript_dot_case;
+----
+upper
+
+statement ok
+RESET datafusion.sql_parser.enable_ident_normalization;
+
+statement ok
+drop table subscript_dot_case;
+
+query II
+select [{'a': 1}][1].a as literal_root, make_array({'a': 2})[1].a as function_root;
+----
+1 2
+
+query I
+select named_struct('a', 1).a;
+----
+1
+
+query error
+select [1, 2][1].a;
+----
+DataFusion error: Execution error: Cannot access field at argument 1: type Int64 is not Struct, Map, or Null
+
+
 # extract_leaf_expressions regression
 statement ok
 create table leaf_base as select named_struct('status', 'active') as s, 1 as id;
