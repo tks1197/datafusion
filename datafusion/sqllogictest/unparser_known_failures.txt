@@ -47,7 +47,6 @@ array_product.slt
 array_scale.slt
 array_subtract.slt
 array_sum.slt
-arrow_field.slt
 arrow_try_cast.slt
 arrow_typeof.slt
 asof_join.slt
@@ -69,7 +68,6 @@ datetime/timestamps.slt
 ddl.slt
 decimal.slt
 dictionary.slt
-dictionary_struct.slt
 distinct_on.slt
 dynamic_filter_pushdown_config.slt
 encoding.slt
@@ -158,7 +156,6 @@ union.slt
 union_by_name.slt
 unnest.slt
 unnest_struct_nulls.slt
-volatile_evaluations.slt
 window.slt
 window_ignore_nulls_matrix.slt
 window_limits.slt
