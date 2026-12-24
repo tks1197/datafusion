@@ -1564,9 +1564,16 @@ impl<S: ContextProvider> SqlToRel<'_, S> {
                     }) => Ok(Some(GetFieldAccess::NamedStructField {
                         name: ScalarValue::from(s),
                     })),
+                    SQLExpr::Identifier(ident) => {
+                        Ok(Some(GetFieldAccess::NamedStructField {
+                            name: ScalarValue::from(
+                                self.ident_normalizer.normalize(ident),
+                            ),
+                        }))
+                    }
                     _ => {
                         not_impl_err!(
-                            "Dot access not supported for non-string expr: {expr:?}"
+                            "Dot access is only supported for field names: {expr:?}"
                         )
                     }
                 },
