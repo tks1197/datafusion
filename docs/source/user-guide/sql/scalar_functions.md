@@ -6067,8 +6067,8 @@ file_row_index()
 Returns a field within a map or a struct with the given key.
 Supports nested field access by providing multiple field names.
 Note: most users invoke `get_field` indirectly via field access
-syntax such as `my_struct_col['field_name']` which results in a call to
-`get_field(my_struct_col, 'field_name')`.
+syntax such as `my_struct_col['field_name']` or `my_struct_col.field_name`,
+which results in a call to `get_field(my_struct_col, 'field_name')`.
 Nested access like `my_struct['a']['b']` is optimized to a single call:
 `get_field(my_struct, 'a', 'b')`.
 
